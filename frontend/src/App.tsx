@@ -23,22 +23,24 @@ const ControlTowerShell: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   useGlobalShortcuts(searchInputRef);
 
-  const handleSidebarResizeStart = (e: React.MouseEvent) => {
+  const handleSidebarResizeStart = (e: React.PointerEvent) => {
     e.preventDefault();
     document.body.classList.add('is-resizing-sidebar');
 
-    const onMove = (ev: MouseEvent) => {
+    const onMove = (ev: PointerEvent) => {
       setSidebarWidth(ev.clientX, false);
     };
-    const onUp = (ev: MouseEvent) => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
+    const onUp = (ev: PointerEvent) => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
       document.body.classList.remove('is-resizing-sidebar');
       setSidebarWidth(ev.clientX, true);
     };
 
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   };
 
   return (
@@ -52,7 +54,7 @@ const ControlTowerShell: React.FC = () => {
         <div
           className="sidebar-resizer"
           title="Arraste para ajustar a largura da barra lateral"
-          onMouseDown={handleSidebarResizeStart}
+          onPointerDown={handleSidebarResizeStart}
         />
         {sidebarMobileOpen && (
           <button

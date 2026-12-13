@@ -1,10 +1,10 @@
 import React from 'react';
 import { useApp } from '../../../application/store/AppContext';
-import { IconShell } from '../common/Icons';
+import { IconShell, IconSidebar } from '../common/Icons';
 import { SplitLayoutRenderer } from './SplitLayoutRenderer';
 
 export const WorkspaceView: React.FC = () => {
-  const { panels, layoutTree, setActiveView } = useApp();
+  const { panels, layoutTree, setActiveView, toggleSidebar } = useApp();
 
   return (
     <div className="layout-root">
@@ -25,6 +25,13 @@ export const WorkspaceView: React.FC = () => {
                 onClick={() => setActiveView('overview')}
               >
                 Ir para Visão Geral
+              </button>
+              <button
+                className="btn empty-state__mobile-btn"
+                type="button"
+                onClick={toggleSidebar}
+              >
+                <IconSidebar /> Abrir Containers
               </button>
             </div>
           </div>

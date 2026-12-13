@@ -4,7 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import type { ThemeMode } from '../../../domain/entities/workspace';
 import { useApp } from '../../../application/store/AppContext';
-import { IconRefresh, IconShell, IconTrash } from '../common/Icons';
+import { IconKeyboard, IconRefresh, IconShell, IconTrash } from '../common/Icons';
 
 function getXtermTheme(theme: ThemeMode) {
   if (theme === 'light') {
@@ -63,6 +63,13 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
   const [statusLabel, setStatusLabel] = useState<'connecting' | 'ready' | 'error'>('connecting');
   const [errorText, setErrorText] = useState('');
   const [dims, setDims] = useState('80×24');
+  const [ctrlSticky, setCtrlSticky] = useState(false);
+  const ctrlStickyRef = useRef(false);
+  ctrlStickyRef.current = ctrlSticky;
+  const [showTouchBar, setShowTouchBar] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth <= 1024 || window.matchMedia('(pointer: coarse)').matches;
+  });
 
   // Sync xterm theme
   useEffect(() => {
@@ -89,9 +96,10 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
     const host = hostRef.current;
     if (!host) return;
 
+    const isNarrow = window.innerWidth <= 640;
     const term = new Terminal({
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: 13,
+      fontSize: isNarrow ? 11.5 : 13,
       lineHeight: 1.25,
       theme: getXtermTheme(theme),
       cursorBlink: true,
@@ -106,7 +114,17 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
     closedRef.current = false;
 
     const dataDisp = term.onData((data) => {
-      if (!closedRef.current) realtime.sendTerminalInput(sessionId, data);
+      if (closedRef.current) return;
+      if (ctrlStickyRef.current && data.length === 1) {
+        const upper = data.toUpperCase().charCodeAt(0);
+        if (upper >= 65 && upper <= 90) {
+          setCtrlSticky(false);
+          realtime.sendTerminalInput(sessionId, String.fromCharCode(upper - 64));
+          return;
+        }
+        setCtrlSticky(false);
+      }
+      realtime.sendTerminalInput(sessionId, data);
     });
 
     const resizeDisp = term.onResize(({ cols, rows }) => {
@@ -114,14 +132,21 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
       if (!closedRef.current) realtime.resizeTerminal(sessionId, cols, rows);
     });
 
-    const observer = new ResizeObserver(() => {
+    const refit = () => {
       try {
         fitAddon.fit();
       } catch {
         // ignore
       }
-    });
+    };
+
+    const observer = new ResizeObserver(refit);
     observer.observe(host);
+
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener('resize', refit);
+    }
 
     const unsubs = [
       realtime.on('term:ready', ({ sessionId: sid }) => {
@@ -165,6 +190,9 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
     return () => {
       unsubs.forEach((u) => u());
       observer.disconnect();
+      if (vv) {
+        vv.removeEventListener('resize', refit);
+      }
       dataDisp.dispose();
       resizeDisp.dispose();
       term.dispose();
@@ -185,6 +213,43 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
     showToast('Sessão de terminal reiniciada.', 'info');
   };
 
+  const sendKey = (seq: string) => {
+    if (!closedRef.current) {
+      realtime.sendTerminalInput(sessionId, seq);
+    }
+    termRef.current?.focus();
+  };
+
+  // Refit when touch bar toggles
+  useEffect(() => {
+    if (isActive && fitRef.current) {
+      requestAnimationFrame(() => {
+        try {
+          fitRef.current?.fit();
+        } catch {
+          // ignore
+        }
+      });
+    }
+  }, [showTouchBar, isActive]);
+
+  const touchKeys: Array<{ label: string; seq?: string; isCtrl?: boolean; title?: string }> = [
+    { label: 'ESC', seq: '\x1b', title: 'Escape' },
+    { label: 'TAB', seq: '\t', title: 'Tab' },
+    { label: 'CTRL', isCtrl: true, title: 'Modificador Ctrl para próxima tecla' },
+    { label: '^C', seq: '\x03', title: 'Ctrl+C (Interromper)' },
+    { label: '^D', seq: '\x04', title: 'Ctrl+D (EOF)' },
+    { label: '^L', seq: '\x0c', title: 'Ctrl+L (Limpar)' },
+    { label: '↑', seq: '\x1b[A', title: 'Seta cima' },
+    { label: '↓', seq: '\x1b[B', title: 'Seta baixo' },
+    { label: '←', seq: '\x1b[D', title: 'Seta esquerda' },
+    { label: '→', seq: '\x1b[C', title: 'Seta direita' },
+    { label: '/', seq: '/' },
+    { label: '|', seq: '|' },
+    { label: '-', seq: '-' },
+    { label: '~', seq: '~' },
+  ];
+
   return (
     <div className={`panel${isActive ? ' is-active' : ''}`} data-session={sessionId} data-type="term">
       <div className="panel__bar">
@@ -199,14 +264,22 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
           )}
         </span>
         <div className="panel__controls">
-          <span className="kbd-hint">{dims}</span>
+          <span className="kbd-hint term-dims-hint">{dims}</span>
+          <button
+            className={`btn btn--sm${showTouchBar ? ' btn--active' : ''}`}
+            type="button"
+            title="Mostrar/ocultar barra de teclas virtuais"
+            onClick={() => setShowTouchBar((v) => !v)}
+          >
+            <IconKeyboard /> <span className="btn__label-sm">Teclas</span>
+          </button>
           <button
             className="btn btn--sm"
             type="button"
             title="Limpar tela do terminal"
             onClick={() => termRef.current?.clear()}
           >
-            <IconTrash /> Limpar
+            <IconTrash /> <span className="btn__label-sm">Limpar</span>
           </button>
           <button
             className="btn btn--sm"
@@ -214,11 +287,38 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
             title="Reiniciar sessão do shell"
             onClick={handleRestart}
           >
-            <IconRefresh /> Reconectar
+            <IconRefresh /> <span className="btn__label-sm">Reconectar</span>
           </button>
         </div>
       </div>
-      <div ref={hostRef} className="panel__xterm" />
+      <div
+        ref={hostRef}
+        className="panel__xterm"
+        onClick={() => termRef.current?.focus()}
+      />
+      {showTouchBar && (
+        <div className="term-touch-bar" role="toolbar" aria-label="Teclas de terminal">
+          {touchKeys.map((k) => (
+            <button
+              key={k.label}
+              type="button"
+              className={`term-touch-key${k.isCtrl && ctrlSticky ? ' is-active' : ''}`}
+              title={k.title || k.label}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => {
+                if (k.isCtrl) {
+                  setCtrlSticky((v) => !v);
+                  termRef.current?.focus();
+                } else if (k.seq) {
+                  sendKey(k.seq);
+                }
+              }}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

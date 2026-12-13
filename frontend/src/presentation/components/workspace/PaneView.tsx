@@ -46,7 +46,7 @@ export const PaneView: React.FC<PaneViewProps> = ({ paneId }) => {
     <div
       className={`pane${isFocused ? ' is-focused' : ''}`}
       data-pane={paneId}
-      onMouseDown={() => focusPane(paneId)}
+      onPointerDown={() => focusPane(paneId)}
     >
       <div className="pane__header">
         <div
@@ -116,7 +116,7 @@ export const PaneView: React.FC<PaneViewProps> = ({ paneId }) => {
 
         <div className="pane__quick-actions">
           <button
-            className="icon-btn icon-btn--xs"
+            className="icon-btn icon-btn--xs pane__split-right-btn"
             type="button"
             title="Dividir painel à direita"
             onClick={(e) => {

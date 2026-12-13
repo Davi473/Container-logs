@@ -28,29 +28,33 @@ export const SplitLayoutRenderer: React.FC<SplitLayoutRendererProps> = ({
     );
   }
 
-  const handleDividerMouseDown = (e: React.MouseEvent) => {
+  const handleDividerPointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
     const splitEl = splitRef.current;
     if (!splitEl) return;
-    const isRow = node.direction === 'row';
+    const computedDir = window.getComputedStyle(splitEl).flexDirection;
+    const isRow = computedDir === 'row' || computedDir === 'row-reverse';
     const rect = splitEl.getBoundingClientRect();
     const total = isRow ? rect.width : rect.height;
+    if (total <= 0) return;
 
-    const onMove = (ev: MouseEvent) => {
+    const onMove = (ev: PointerEvent) => {
       const pos = isRow ? ev.clientX - rect.left : ev.clientY - rect.top;
       const pct = Math.min(85, Math.max(15, (pos / total) * 100));
       resizeSplit(node.id, [pct, 100 - pct]);
     };
 
     const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
       document.body.classList.remove('is-resizing');
     };
 
     document.body.classList.add('is-resizing');
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   };
 
   return (
@@ -66,7 +70,7 @@ export const SplitLayoutRenderer: React.FC<SplitLayoutRendererProps> = ({
       />
       <div
         className={`split__divider split__divider--${node.direction}`}
-        onMouseDown={handleDividerMouseDown}
+        onPointerDown={handleDividerPointerDown}
       />
       <SplitLayoutRenderer
         node={node.children[1]}

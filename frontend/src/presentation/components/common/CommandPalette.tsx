@@ -209,7 +209,15 @@ export const CommandPalette: React.FC = () => {
               }
             }}
           />
-          <kbd className="kbd-hint">Esc</kbd>
+          <kbd className="kbd-hint cmd-palette__esc">Esc</kbd>
+          <button
+            className="icon-btn icon-btn--xs cmd-palette__close"
+            type="button"
+            aria-label="Fechar paleta de comandos"
+            onClick={() => setCmdPaletteOpen(false)}
+          >
+            <IconClose />
+          </button>
         </div>
         <div className="cmd-palette__list">
           {items.length === 0 ? (

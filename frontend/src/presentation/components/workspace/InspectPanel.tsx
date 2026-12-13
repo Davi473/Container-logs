@@ -307,10 +307,9 @@ export const InspectPanel: React.FC<InspectPanelProps> = ({ sessionId, container
                   )}
                   <input
                     type="text"
-                    className="panel__filter"
+                    className="panel__filter inspect-env-filter"
                     value={envQuery}
                     placeholder="Filtrar variáveis…"
-                    style={{ width: 180, padding: '4px 10px' }}
                     onChange={(e) => setEnvQuery(e.target.value)}
                   />
                 </div>

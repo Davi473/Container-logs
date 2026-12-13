@@ -148,7 +148,11 @@ export const AppProvider: React.FC<{ deps: AppDependencies; children: React.Reac
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
-  const [activeView, setActiveView] = useState<ActiveView>('overview');
+  const [activeView, setActiveViewState] = useState<ActiveView>('overview');
+  const setActiveView = useCallback((v: ActiveView) => {
+    setActiveViewState(v);
+    setSidebarMobileOpen(false);
+  }, []);
 
   // Data
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>('pending');
@@ -200,7 +204,21 @@ export const AppProvider: React.FC<{ deps: AppDependencies; children: React.Reac
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     storage.setItem('ct_theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'light' ? '#fafafa' : '#111113');
+    }
   }, [theme, storage]);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth > 1024) {
+        setSidebarMobileOpen(false);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--sidebar-w', `${sidebarWidth}px`);
@@ -252,7 +270,7 @@ export const AppProvider: React.FC<{ deps: AppDependencies; children: React.Reac
   }, [storage]);
 
   const toggleSidebar = useCallback(() => {
-    if (window.innerWidth <= 860) {
+    if (window.innerWidth <= 1024) {
       setSidebarMobileOpen((p) => !p);
     } else {
       setSidebarCollapsed((p) => !p);
@@ -428,7 +446,7 @@ export const AppProvider: React.FC<{ deps: AppDependencies; children: React.Reac
     });
     setFocusedPaneId(entry.paneId);
     setActiveView('workspace');
-  }, []);
+  }, [setActiveView]);
 
   const openSessionInPane = useCallback(
     (type: SessionType, containerId: string, explicitPaneId?: string) => {
@@ -468,7 +486,7 @@ export const AppProvider: React.FC<{ deps: AppDependencies; children: React.Reac
       setActiveView('workspace');
       return sessionId;
     },
-    [incWatch]
+    [incWatch, setActiveView]
   );
 
   const openLogTab = useCallback(

@@ -41,6 +41,8 @@ export const LogPanel: React.FC<LogPanelProps> = ({ sessionId, containerId, isAc
   const [levelFilter, setLevelFilter] = useState<LogLevelFilter>('all');
   const [filterText, setFilterText] = useState('');
   const [useRegex, setUseRegex] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [selectedLineNum, setSelectedLineNum] = useState<number | null>(null);
 
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
@@ -173,12 +175,49 @@ export const LogPanel: React.FC<LogPanelProps> = ({ sessionId, containerId, isAc
     showToast('Download do arquivo .log iniciado.', 'success');
   };
 
+  const hasActiveFilters = levelFilter !== 'all' || filterText.trim().length > 0;
+
   return (
     <div className={`panel${isActive ? ' is-active' : ''}`} data-session={sessionId} data-type="log">
-      <div className="panel__bar">
-        <span className="panel__title">
-          <IconLogs /> <strong>{containerName}</strong>
-        </span>
+      <div className={`panel__bar panel__bar--log${mobileToolsOpen ? ' is-tools-open' : ''}`}>
+        <div className="panel__bar-primary">
+          <span className="panel__title">
+            <IconLogs /> <strong>{containerName}</strong>
+          </span>
+
+          <div className="panel__bar-mobile-quick">
+            <button
+              className={`btn btn--sm${paused ? ' btn--warn-active' : ''}`}
+              type="button"
+              title="Pausar/retomar recebimento"
+              onClick={handleTogglePause}
+            >
+              {paused ? (
+                <>
+                  <IconPlay />{pausedMissed > 0 ? ` ${pausedMissed}` : ''}
+                </>
+              ) : (
+                <IconPause />
+              )}
+            </button>
+            <button
+              className={`btn btn--sm${autoscroll ? ' btn--active' : ''}`}
+              type="button"
+              title="Rolagem automática"
+              onClick={() => handleSetAutoscroll(!autoscroll)}
+            >
+              <IconAutoscroll />
+            </button>
+            <button
+              className={`btn btn--sm${mobileToolsOpen || hasActiveFilters ? ' btn--active' : ''}`}
+              type="button"
+              aria-expanded={mobileToolsOpen}
+              onClick={() => setMobileToolsOpen((v) => !v)}
+            >
+              <IconSearch /> {mobileToolsOpen ? 'Ocultar' : 'Filtros'}
+            </button>
+          </div>
+        </div>
 
         <div className="panel__levels" role="group" aria-label="Filtrar nível de log">
           <button
@@ -190,6 +229,7 @@ export const LogPanel: React.FC<LogPanelProps> = ({ sessionId, containerId, isAc
           </button>
           <button
             className={`level-pill${levelFilter === 'error' ? ' is-active' : ''}`}
+            data-level="error"
             type="button"
             onClick={() => setLevelFilter('error')}
           >
@@ -197,6 +237,7 @@ export const LogPanel: React.FC<LogPanelProps> = ({ sessionId, containerId, isAc
           </button>
           <button
             className={`level-pill${levelFilter === 'warn' ? ' is-active' : ''}`}
+            data-level="warn"
             type="button"
             onClick={() => setLevelFilter('warn')}
           >
@@ -325,8 +366,14 @@ export const LogPanel: React.FC<LogPanelProps> = ({ sessionId, containerId, isAc
           const time = line.ts ? line.ts.slice(11, 19) : '';
           const segments = parseAnsiSegments(line.text, filterText, useRegex);
 
+          const isSelected = selectedLineNum === line.num;
+
           return (
-            <div key={line.num} className={`log-line${stderrClass}${lvlClass}`}>
+            <div
+              key={line.num}
+              className={`log-line${stderrClass}${lvlClass}${isSelected ? ' is-selected' : ''}`}
+              onClick={() => setSelectedLineNum((prev) => (prev === line.num ? null : line.num))}
+            >
               <span className="log-line__num">{line.num}</span>
               <span className="log-line__ts">{time}</span>
               <span className="log-line__text">

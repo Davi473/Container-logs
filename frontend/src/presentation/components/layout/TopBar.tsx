@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../../application/store/AppContext';
 import { formatBytes } from '../../../domain/services/formatters';
 import {
@@ -48,6 +48,8 @@ export const TopBar: React.FC<TopBarProps> = ({ searchInputRef }) => {
     return { runningCount: running, totalCount: all.length, totalCpu: cpu, totalMem: mem };
   }, [containers, stats]);
 
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+
   const connLabel =
     connectionMode === 'live'
       ? 'online'
@@ -55,8 +57,13 @@ export const TopBar: React.FC<TopBarProps> = ({ searchInputRef }) => {
         ? 'offline'
         : 'conectando';
 
+  const openMobileSearch = () => {
+    setMobileSearchOpen(true);
+    requestAnimationFrame(() => searchInputRef.current?.focus());
+  };
+
   return (
-    <header className="tower-bar">
+    <header className={`tower-bar${mobileSearchOpen ? ' is-search-open' : ''}`}>
       <div className="tower-bar__left">
         <button
           className="icon-btn tower-bar__toggle"
@@ -128,8 +135,18 @@ export const TopBar: React.FC<TopBarProps> = ({ searchInputRef }) => {
         </div>
 
         <button
+          className="icon-btn tower-bar__search-close"
+          type="button"
+          aria-label="Fechar busca"
+          onClick={() => setMobileSearchOpen(false)}
+        >
+          <IconClose />
+        </button>
+
+        <button
           className="cmd-trigger"
           type="button"
+          aria-label="Abrir paleta de comandos"
           title="Paleta de Comandos (Ctrl+K)"
           onClick={() => setCmdPaletteOpen(true)}
         >
@@ -153,6 +170,26 @@ export const TopBar: React.FC<TopBarProps> = ({ searchInputRef }) => {
 
         <div className="tower-bar__actions">
           <button
+            className={`icon-btn tower-bar__search-toggle${containerFilter ? ' is-filtered' : ''}`}
+            type="button"
+            aria-label="Buscar containers"
+            title="Filtrar containers"
+            onClick={openMobileSearch}
+          >
+            <IconSearch />
+          </button>
+
+          <button
+            className="icon-btn tower-bar__cmd-mobile"
+            type="button"
+            aria-label="Paleta de comandos"
+            title="Paleta de Comandos"
+            onClick={() => setCmdPaletteOpen(true)}
+          >
+            <IconCommand />
+          </button>
+
+          <button
             className="icon-btn"
             type="button"
             aria-label="Alternar tema"
@@ -163,7 +200,7 @@ export const TopBar: React.FC<TopBarProps> = ({ searchInputRef }) => {
           </button>
 
           <button
-            className="icon-btn"
+            className="icon-btn tower-bar__shortcuts-btn"
             type="button"
             aria-label="Atalhos"
             title="Atalhos de teclado (?)"
@@ -174,7 +211,7 @@ export const TopBar: React.FC<TopBarProps> = ({ searchInputRef }) => {
 
           <div className="tower-bar__status" title={`Conexão: ${connLabel}`}>
             <span className={`status-dot status-dot--${connectionMode}`} />
-            <span>{connLabel}</span>
+            <span className="tower-bar__status-text">{connLabel}</span>
           </div>
         </div>
       </div>

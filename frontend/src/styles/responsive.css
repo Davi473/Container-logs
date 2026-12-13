@@ -1,0 +1,875 @@
+/* ==========================================================================
+   Mobile, Tablet & Touch Interactivity Layer
+   Loaded after global.css and theme-refined.css
+   ========================================================================== */
+
+:root {
+  --topbar-h: 44px;
+  --statusbar-h: 26px;
+}
+
+/* Dynamic viewport height & touch ergonomics */
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button,
+a,
+input,
+select {
+  touch-action: manipulation;
+}
+
+.manifest__scroll,
+.overview,
+.overview__table-wrap,
+.events-list,
+.panel__logview,
+.inspect-view,
+.pane__tabs,
+.cmd-palette__list,
+.term-touch-bar {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Safe-area padding for notched devices */
+.tower-bar {
+  height: var(--topbar-h);
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+.status-bar {
+  height: var(--statusbar-h);
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ---- Desktop defaults for new responsive elements ----------------------- */
+.tower-bar__search-toggle,
+.tower-bar__search-close,
+.tower-bar__cmd-mobile,
+.manifest__close-btn,
+.manifest__search,
+.fleet-cards,
+.empty-state__mobile-btn,
+.panel__bar-mobile-quick,
+.cmd-palette__close {
+  display: none;
+}
+
+.panel__bar-primary {
+  display: contents;
+}
+
+.inspect-env-filter {
+  width: 180px;
+  padding: 4px 10px;
+}
+
+/* ---- Pane tabs horizontal scroll & divider touch hit area --------------- */
+.pane__tabs {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.pane__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.split__divider {
+  touch-action: none;
+  position: relative;
+}
+.split__divider::before {
+  content: '';
+  position: absolute;
+  z-index: 5;
+}
+.split__divider--row::before {
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  right: -6px;
+}
+.split__divider--column::before {
+  left: 0;
+  right: 0;
+  top: -6px;
+  bottom: -6px;
+}
+
+/* ---- Terminal Touch Accessory Bar --------------------------------------- */
+.term-touch-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-default);
+  overflow-x: auto;
+  flex: none;
+  scrollbar-width: none;
+}
+.term-touch-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.term-touch-key {
+  flex: none;
+  min-width: 38px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
+}
+.term-touch-key:active {
+  background: var(--bg-card-hover);
+  transform: scale(0.95);
+}
+.term-touch-key.is-active {
+  background: var(--accent-brand-bg);
+  border-color: var(--accent-brand-bd);
+  color: var(--accent-brand-hi);
+}
+
+/* ---- Log line tap selection (for touch copy) ---------------------------- */
+.log-line.is-selected {
+  background: var(--log-hover);
+}
+.log-line.is-selected .log-line__copy {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---- Touch / Coarse Pointer Ergonomics ---------------------------------- */
+@media (hover: none), (pointer: coarse) {
+  .c-row__actions {
+    opacity: 1;
+    padding-top: 5px;
+  }
+  .manifest.is-compact .c-row__actions {
+    display: flex;
+  }
+  .c-row__btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .c-row__icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .group__action {
+    width: 28px;
+    height: 28px;
+  }
+  .view-tab__close {
+    opacity: 0.8;
+    width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+  }
+  .split__divider--row::before {
+    left: -10px;
+    right: -10px;
+  }
+  .split__divider--column::before {
+    top: -10px;
+    bottom: -10px;
+  }
+  .kbd-hint {
+    display: none;
+  }
+  .tower-bar__shortcuts-btn {
+    display: none;
+  }
+  .cmd-palette__esc,
+  .cmd-palette__footer {
+    display: none;
+  }
+  .cmd-palette__close {
+    display: inline-flex;
+  }
+}
+
+/* ==========================================================================
+   Tablet Breakpoint (<= 1024px) — Slide-over Sidebar & Adaptive Layout
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .tower-bar__stats {
+    display: none;
+  }
+  .host-badge {
+    display: none;
+  }
+
+  .manifest {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: var(--statusbar-h);
+    left: 0;
+    width: min(86vw, 340px);
+    min-width: 0;
+    max-width: 360px;
+    z-index: 40;
+    border-right: 1px solid var(--border-default);
+    border-radius: 0;
+    margin-left: 0 !important;
+    opacity: 1 !important;
+    transform: translateX(-102%);
+    box-shadow: var(--shadow-lg);
+    transition: transform 220ms var(--ease);
+    padding-left: env(safe-area-inset-left);
+  }
+  .deck.sidebar-open .manifest {
+    transform: translateX(0);
+  }
+  .deck.sidebar-open .sidebar-scrim {
+    display: block;
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: var(--statusbar-h);
+    left: 0;
+    right: 0;
+    background: var(--backdrop-scrim);
+    backdrop-filter: blur(2px);
+    border: none;
+    padding: 0;
+    z-index: 35;
+    cursor: pointer;
+  }
+  .sidebar-resizer {
+    display: none;
+  }
+
+  .manifest__close-btn {
+    display: inline-flex;
+  }
+  .empty-state__mobile-btn {
+    display: inline-flex;
+  }
+
+  .overview__strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .strip-cell {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .strip-cell:nth-child(2n) {
+    border-right: none;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .icon-btn--xs {
+    width: 30px;
+    height: 30px;
+  }
+  .view-switcher__btn {
+    height: 30px;
+    padding: 0 10px;
+  }
+}
+
+/* ==========================================================================
+   Mobile Breakpoint (<= 720px) — Smartphones & Small Tablets
+   ========================================================================== */
+@media (max-width: 720px) {
+  :root {
+    --topbar-h: 48px;
+    --statusbar-h: 32px;
+  }
+
+  /* Prevent iOS Safari zoom on input focus */
+  input[type="text"],
+  input[type="search"],
+  select {
+    font-size: 16px !important;
+  }
+
+  /* ---- TopBar Mobile ---- */
+  .tower-bar {
+    gap: 6px;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    position: relative;
+  }
+  .tower-bar__left {
+    gap: 6px;
+  }
+  .tower-bar__name {
+    display: none;
+  }
+  .view-switcher {
+    margin-left: 2px;
+    padding-left: 6px;
+  }
+  .view-switcher__btn {
+    padding: 0 8px;
+    height: 32px;
+    gap: 4px;
+  }
+  .view-switcher__btn > span:not(.view-switcher__badge) {
+    display: none;
+  }
+
+  .tower-bar__center {
+    display: none;
+  }
+  .tower-bar__search-toggle {
+    display: inline-flex;
+    position: relative;
+  }
+  .tower-bar__search-toggle.is-filtered {
+    color: var(--accent-brand-hi);
+    background: var(--accent-brand-bg);
+    border-color: var(--accent-brand-bd);
+  }
+  .tower-bar__cmd-mobile {
+    display: inline-flex;
+  }
+  .tower-bar__shortcuts-btn {
+    display: none;
+  }
+  .tower-bar__actions {
+    gap: 2px;
+    padding-left: 0;
+    border-left: none;
+  }
+  .tower-bar__status {
+    padding: 6px;
+    border-radius: 999px;
+  }
+  .tower-bar__status-text {
+    display: none;
+  }
+
+  /* Expandable mobile search bar overlay inside TopBar */
+  .tower-bar.is-search-open .tower-bar__left,
+  .tower-bar.is-search-open .tower-bar__right {
+    display: none;
+  }
+  .tower-bar.is-search-open .tower-bar__center {
+    display: flex;
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+    gap: 6px;
+  }
+  .tower-bar.is-search-open .cmd-trigger {
+    display: none;
+  }
+  .tower-bar.is-search-open .tower-bar__search-close {
+    display: inline-flex;
+    flex: none;
+  }
+  .tower-bar.is-search-open .tower-bar__search input {
+    height: 36px;
+  }
+
+  /* ---- Sidebar Mobile ---- */
+  .manifest__search {
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+  .manifest__search-icon {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: var(--text-faint);
+    pointer-events: none;
+  }
+  .manifest__search input {
+    width: 100%;
+    height: 36px;
+    padding: 0 32px 0 32px;
+    border-radius: var(--radius-md);
+    background: var(--bg-input);
+    border: 1px solid var(--border-default);
+    color: var(--text-primary);
+  }
+  .manifest__search input:focus {
+    outline: none;
+    border-color: var(--accent-brand);
+  }
+  .manifest__search-clear {
+    position: absolute;
+    right: 6px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    padding: 6px;
+    display: inline-flex;
+    cursor: pointer;
+  }
+  .filter-chip {
+    padding: 7px 6px;
+    font-size: 11.5px;
+  }
+
+  /* ---- Overview Mobile Cards ---- */
+  .strip-cell {
+    padding: 10px 12px;
+  }
+  .strip-cell__val {
+    font-size: 17px;
+  }
+  .sparkline {
+    width: 60px;
+    height: 18px;
+  }
+  .section-bar {
+    padding: 10px 12px;
+  }
+  .fleet-table {
+    display: none;
+  }
+  .fleet-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 16px;
+  }
+  .fleet-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .fleet-card:active {
+    background: var(--bg-elevated);
+  }
+  .fleet-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fleet-card__title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+  }
+  .fleet-card__name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fleet-card__metrics {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex: none;
+  }
+  .fleet-card__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 14px;
+  }
+  .fleet-card__image {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fleet-card__status {
+    font-size: 11px;
+    color: var(--text-faint);
+  }
+  .fleet-card__ports {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-left: 14px;
+  }
+  .fleet-card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .fleet-card__actions-left,
+  .fleet-card__actions-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .fleet-card .c-row__btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .events-list {
+    padding: 6px 12px 12px;
+    max-height: 150px;
+  }
+  .ev-line {
+    font-size: 11px;
+    gap: 7px;
+  }
+  .ev-line__act {
+    min-width: 58px;
+  }
+  .ev-line__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---- Workspace & Split Panes Mobile ---- */
+  .pane__header {
+    min-height: 40px;
+  }
+  .view-tab {
+    height: 40px;
+    padding: 0 8px 0 10px;
+    font-size: 12px;
+  }
+  .pane__split-right-btn {
+    display: none;
+  }
+  .split--row {
+    flex-direction: column !important;
+  }
+  .split--row > .split__divider--row {
+    width: auto !important;
+    height: 6px !important;
+    cursor: row-resize;
+  }
+  .split--row > .split__divider--row::before {
+    left: 0;
+    right: 0;
+    top: -8px;
+    bottom: -8px;
+  }
+  .split__divider--column {
+    height: 6px;
+  }
+
+  .empty-state {
+    padding: 16px;
+  }
+  .empty-state__card {
+    padding: 24px 18px;
+  }
+
+  /* ---- LogPanel Mobile Collapsible Toolbar ---- */
+  .panel__bar--log {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .panel__bar--log .panel__bar-primary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .panel__bar--log .panel__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .panel__bar--log .panel__bar-mobile-quick {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+  }
+  .panel__bar--log .panel__bar-mobile-quick .btn--sm {
+    height: 30px;
+    padding: 0 8px;
+  }
+
+  .panel__bar--log:not(.is-tools-open) .panel__levels,
+  .panel__bar--log:not(.is-tools-open) .panel__controls {
+    display: none;
+  }
+
+  .panel__bar--log .panel__levels {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: space-between;
+  }
+  .panel__bar--log .level-pill {
+    flex: 1;
+    justify-content: center;
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+  .panel__bar--log .panel__controls {
+    margin-left: 0;
+    width: 100%;
+    gap: 6px;
+  }
+  .panel__bar--log .panel__filter-wrap {
+    width: 100%;
+  }
+  .panel__bar--log .panel__filter,
+  .panel__bar--log .panel__filter:focus {
+    width: 100%;
+    height: 36px;
+  }
+  .panel__bar--log .panel__sep {
+    display: none;
+  }
+  .panel__bar--log .panel__controls .btn--sm {
+    height: 32px;
+    padding: 0 9px;
+  }
+
+  /* Log stream lines on mobile */
+  .panel__logview {
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .log-line {
+    grid-template-columns: 56px 1fr;
+    gap: 7px;
+    padding: 3px 32px 3px 8px;
+  }
+  .log-line__num {
+    display: none;
+  }
+  .panel__logview.hide-ts .log-line {
+    grid-template-columns: 1fr;
+  }
+  .log-line__copy {
+    width: 28px;
+    height: 28px;
+    right: 4px;
+  }
+  .log-jump-btn {
+    bottom: 12px;
+    right: 12px;
+    padding: 8px 14px;
+  }
+
+  /* ---- TerminalPanel Mobile ---- */
+  .panel[data-type="term"] .panel__bar {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .panel[data-type="term"] .panel__title {
+    font-size: 11.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 55%;
+  }
+  .term-dims-hint,
+  .btn__label-sm {
+    display: none;
+  }
+  .panel[data-type="term"] .panel__controls .btn--sm {
+    height: 30px;
+    padding: 0 8px;
+  }
+  .panel__xterm {
+    padding: 6px 6px 4px;
+  }
+
+  /* ---- InspectPanel Mobile ---- */
+  .panel[data-type="inspect"] .panel__bar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .panel[data-type="inspect"] .panel__controls {
+    margin-left: 0;
+    width: 100%;
+  }
+  .panel[data-type="inspect"] .panel__controls .btn--sm {
+    flex: 1;
+    height: 32px;
+  }
+  .inspect-view {
+    padding: 12px;
+    gap: 12px;
+  }
+  .inspect-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .metric-card {
+    padding: 10px 11px;
+  }
+  .metric-card__value {
+    font-size: 15px;
+  }
+  .inspect-section__head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .inspect-section__head-tools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .inspect-env-filter,
+  .inspect-env-filter:focus {
+    width: 100% !important;
+    height: 36px;
+  }
+  .kv-grid {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .kv-key {
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .kv-key:first-child {
+    margin-top: 0;
+  }
+  .env-row {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 4px 8px;
+    padding: 8px 10px;
+  }
+  .env-row__key {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .env-row__val {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .env-row > .icon-btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  /* ---- StatusBar Mobile ---- */
+  .status-bar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    font-size: 11px;
+  }
+  .status-bar__left {
+    display: none;
+  }
+  .status-bar__right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .status-bar__btn {
+    padding: 4px 8px;
+  }
+
+  /* ---- Modals, Command Palette & Toasts Mobile ---- */
+  .modal-backdrop {
+    padding: 12px;
+    align-items: flex-start;
+  }
+  .cmd-palette {
+    max-height: calc(100dvh - 24px);
+  }
+  .cmd-palette__header {
+    padding: 10px 12px;
+  }
+  .cmd-palette__esc,
+  .cmd-palette__footer {
+    display: none;
+  }
+  .cmd-palette__close {
+    display: inline-flex;
+  }
+  .cmd-palette__list {
+    max-height: calc(100dvh - 96px);
+  }
+  .cmd-item {
+    padding: 11px 10px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .cmd-item__sub {
+    padding-left: 23px;
+  }
+
+  .modal-card {
+    margin-top: auto;
+    margin-bottom: auto;
+    padding: 18px;
+  }
+  .modal-card__actions {
+    flex-direction: column-reverse;
+  }
+  .modal-card__actions .btn {
+    width: 100%;
+    height: 40px;
+    font-size: 13px;
+  }
+
+  .toasts {
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--statusbar-h) + 10px);
+  }
+  .toast {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+}
+
+/* Extra-small phones (<= 380px) */
+@media (max-width: 380px) {
+  .inspect-grid {
+    grid-template-columns: 1fr;
+  }
+  .overview__strip {
+    grid-template-columns: 1fr 1fr;
+  }
+}

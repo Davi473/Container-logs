@@ -47,15 +47,27 @@ export const OverviewView: React.FC = () => {
     stats,
     statsHistory,
     recentEvents,
+    containerFilter,
     openLogTab,
     openTerminalTab,
     openInspectTab,
     executeContainerAction,
   } = useApp();
 
-  const { sorted, runningCount, stoppedCount, stackCount, totalCpu, totalMem } = useMemo(() => {
+  const { sorted, totalAll, runningCount, stoppedCount, stackCount, totalCpu, totalMem } = useMemo(() => {
     const all = [...containers.values()];
-    const sortedList = [...all].sort(
+    const q = containerFilter.trim().toLowerCase();
+    const filtered = q
+      ? all.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            c.image.toLowerCase().includes(q) ||
+            c.shortId.toLowerCase().includes(q) ||
+            (c.composeProject && c.composeProject.toLowerCase().includes(q)) ||
+            c.ports.some((p) => p.toLowerCase().includes(q))
+        )
+      : all;
+    const sortedList = [...filtered].sort(
       (a, b) => (a.state === 'running' ? -1 : 1) - (b.state === 'running' ? -1 : 1) || a.name.localeCompare(b.name)
     );
     const running = all.filter((c) => c.state === 'running').length;
@@ -68,13 +80,14 @@ export const OverviewView: React.FC = () => {
     });
     return {
       sorted: sortedList,
+      totalAll: all.length,
       runningCount: running,
       stoppedCount: all.length - running,
       stackCount: stacks,
       totalCpu: cpu,
       totalMem: mem,
     };
-  }, [containers, stats]);
+  }, [containers, stats, containerFilter]);
 
   const cpuSeries = useMemo(() => statsHistory.map((h) => h.cpu), [statsHistory]);
   const memSeries = useMemo(() => statsHistory.map((h) => h.mem), [statsHistory]);
@@ -88,7 +101,7 @@ export const OverviewView: React.FC = () => {
           <span className="strip-cell__label">Containers</span>
           <div className="strip-cell__row">
             <span className="strip-cell__val tabular">{runningCount}</span>
-            <span className="strip-cell__dim tabular">/ {sorted.length}</span>
+            <span className="strip-cell__dim tabular">/ {totalAll}</span>
           </div>
           <span className="strip-cell__meta">
             {stoppedCount === 0 ? 'todos em execução' : `${stoppedCount} parado${stoppedCount === 1 ? '' : 's'}`}
@@ -137,21 +150,145 @@ export const OverviewView: React.FC = () => {
           </div>
 
           {sorted.length === 0 ? (
-            <div className="table-empty">Nenhum container encontrado neste host Docker.</div>
+            <div className="table-empty">
+              {containerFilter.trim()
+                ? 'Nenhum container corresponde à busca.'
+                : 'Nenhum container encontrado neste host Docker.'}
+            </div>
           ) : (
-            <table className="fleet-table">
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th>Imagem</th>
-                  <th>Estado</th>
-                  <th>Portas</th>
-                  <th className="num">CPU</th>
-                  <th className="num">Memória</th>
-                  <th className="actions-col">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              <table className="fleet-table">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Imagem</th>
+                    <th>Estado</th>
+                    <th>Portas</th>
+                    <th className="num">CPU</th>
+                    <th className="num">Memória</th>
+                    <th className="actions-col">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map((c) => {
+                    const running = c.state === 'running';
+                    const st = stats.get(c.id);
+                    const dotClass =
+                      c.state === 'running'
+                        ? 'c-dot--run'
+                        : c.state === 'restarting' || c.state === 'paused'
+                          ? 'c-dot--warn'
+                          : 'c-dot--off';
+
+                    return (
+                      <tr key={c.id} onClick={() => openLogTab(c.id, true)}>
+                        <td>
+                          <div className="tbl-name">
+                            <span className={`c-dot ${dotClass}`} />
+                            <span className="tbl-name__text" title={c.name}>{c.name}</span>
+                            {c.composeProject && (
+                              <span className="tbl-stack">{c.composeProject}</span>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="tbl-mono" title={c.image}>{c.image}</span>
+                        </td>
+                        <td>
+                          <span className="tbl-status" title={c.status}>{c.status}</span>
+                        </td>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <div className="tbl-ports">
+                            {(c.portBindings || []).slice(0, 3).map((p, idx) =>
+                              p.publicPort ? (
+                                <a
+                                  key={idx}
+                                  className="c-row__port"
+                                  href={`http://${window.location.hostname}:${p.publicPort}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {p.publicPort}→{p.privatePort} <IconExternal />
+                                </a>
+                              ) : (
+                                <span key={idx} className="tbl-port-int">
+                                  {p.privatePort}/{p.type}
+                                </span>
+                              )
+                            )}
+                          </div>
+                        </td>
+                        <td className="num tabular">
+                          {running && st ? `${st.cpuPercent.toFixed(1)}%` : '—'}
+                        </td>
+                        <td className="num tabular">
+                          {running && st ? formatBytes(st.memUsage) : '—'}
+                        </td>
+                        <td className="actions-col" onClick={(e) => e.stopPropagation()}>
+                          <div className="tbl-actions">
+                            <button
+                              className="icon-btn icon-btn--xs"
+                              type="button"
+                              title="Abrir logs"
+                              onClick={() => openLogTab(c.id, true)}
+                            >
+                              <IconLogs />
+                            </button>
+                            <button
+                              className="icon-btn icon-btn--xs"
+                              type="button"
+                              disabled={!running}
+                              title={running ? 'Abrir shell' : 'Container parado'}
+                              onClick={() => running && openTerminalTab(c.id)}
+                            >
+                              <IconShell />
+                            </button>
+                            <button
+                              className="icon-btn icon-btn--xs"
+                              type="button"
+                              title="Inspecionar"
+                              onClick={() => openInspectTab(c.id, true)}
+                            >
+                              <IconInspect />
+                            </button>
+                            {running ? (
+                              <>
+                                <button
+                                  className="icon-btn icon-btn--xs"
+                                  type="button"
+                                  title="Reiniciar"
+                                  onClick={() => void executeContainerAction(c.id, 'restart')}
+                                >
+                                  <IconRefresh />
+                                </button>
+                                <button
+                                  className="icon-btn icon-btn--xs"
+                                  type="button"
+                                  title="Parar"
+                                  onClick={() => void executeContainerAction(c.id, 'stop')}
+                                >
+                                  <IconStop />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                className="icon-btn icon-btn--xs"
+                                type="button"
+                                title="Iniciar"
+                                onClick={() => void executeContainerAction(c.id, 'start')}
+                              >
+                                <IconPlay />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+
+              <div className="fleet-cards">
                 {sorted.map((c) => {
                   const running = c.state === 'running';
                   const st = stats.get(c.id);
@@ -163,24 +300,33 @@ export const OverviewView: React.FC = () => {
                         : 'c-dot--off';
 
                   return (
-                    <tr key={c.id} onClick={() => openLogTab(c.id, true)}>
-                      <td>
-                        <div className="tbl-name">
+                    <div
+                      key={c.id}
+                      className="fleet-card"
+                      onClick={() => openLogTab(c.id, true)}
+                    >
+                      <div className="fleet-card__head">
+                        <div className="fleet-card__title">
                           <span className={`c-dot ${dotClass}`} />
-                          <span className="tbl-name__text" title={c.name}>{c.name}</span>
+                          <span className="fleet-card__name">{c.name}</span>
                           {c.composeProject && (
                             <span className="tbl-stack">{c.composeProject}</span>
                           )}
                         </div>
-                      </td>
-                      <td>
-                        <span className="tbl-mono" title={c.image}>{c.image}</span>
-                      </td>
-                      <td>
-                        <span className="tbl-status" title={c.status}>{c.status}</span>
-                      </td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <div className="tbl-ports">
+                        <span className="fleet-card__metrics tabular">
+                          {running && st
+                            ? `${st.cpuPercent.toFixed(1)}% · ${formatBytes(st.memUsage)}`
+                            : c.state}
+                        </span>
+                      </div>
+
+                      <div className="fleet-card__meta">
+                        <span className="fleet-card__image">{c.image}</span>
+                        <span className="fleet-card__status">{c.status}</span>
+                      </div>
+
+                      {(c.portBindings || []).length > 0 && (
+                        <div className="fleet-card__ports" onClick={(e) => e.stopPropagation()}>
                           {(c.portBindings || []).slice(0, 3).map((p, idx) =>
                             p.publicPort ? (
                               <a
@@ -199,53 +345,50 @@ export const OverviewView: React.FC = () => {
                             )
                           )}
                         </div>
-                      </td>
-                      <td className="num tabular">
-                        {running && st ? `${st.cpuPercent.toFixed(1)}%` : '—'}
-                      </td>
-                      <td className="num tabular">
-                        {running && st ? formatBytes(st.memUsage) : '—'}
-                      </td>
-                      <td className="actions-col" onClick={(e) => e.stopPropagation()}>
-                        <div className="tbl-actions">
+                      )}
+
+                      <div className="fleet-card__actions" onClick={(e) => e.stopPropagation()}>
+                        <div className="fleet-card__actions-left">
                           <button
-                            className="icon-btn icon-btn--xs"
+                            className="c-row__btn"
                             type="button"
-                            title="Abrir logs"
                             onClick={() => openLogTab(c.id, true)}
                           >
-                            <IconLogs />
+                            <IconLogs /> Logs
                           </button>
                           <button
-                            className="icon-btn icon-btn--xs"
+                            className="c-row__btn"
                             type="button"
                             disabled={!running}
-                            title={running ? 'Abrir shell' : 'Container parado'}
                             onClick={() => running && openTerminalTab(c.id)}
                           >
-                            <IconShell />
+                            <IconShell /> Shell
                           </button>
                           <button
-                            className="icon-btn icon-btn--xs"
+                            className="c-row__btn"
                             type="button"
-                            title="Inspecionar"
                             onClick={() => openInspectTab(c.id, true)}
                           >
-                            <IconInspect />
+                            <IconInspect /> Info
                           </button>
+                        </div>
+
+                        <div className="fleet-card__actions-right">
                           {running ? (
                             <>
                               <button
-                                className="icon-btn icon-btn--xs"
+                                className="icon-btn"
                                 type="button"
+                                aria-label="Reiniciar container"
                                 title="Reiniciar"
                                 onClick={() => void executeContainerAction(c.id, 'restart')}
                               >
                                 <IconRefresh />
                               </button>
                               <button
-                                className="icon-btn icon-btn--xs"
+                                className="icon-btn"
                                 type="button"
+                                aria-label="Parar container"
                                 title="Parar"
                                 onClick={() => void executeContainerAction(c.id, 'stop')}
                               >
@@ -254,8 +397,9 @@ export const OverviewView: React.FC = () => {
                             </>
                           ) : (
                             <button
-                              className="icon-btn icon-btn--xs"
+                              className="icon-btn"
                               type="button"
+                              aria-label="Iniciar container"
                               title="Iniciar"
                               onClick={() => void executeContainerAction(c.id, 'start')}
                             >
@@ -263,12 +407,12 @@ export const OverviewView: React.FC = () => {
                             </button>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
+              </div>
+            </>
           )}
         </div>
 

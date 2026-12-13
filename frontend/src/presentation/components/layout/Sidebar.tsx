@@ -1,13 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import type { Container } from '../../../domain/entities/container';
 import { useApp } from '../../../application/store/AppContext';
 import {
   IconBox,
   IconChevron,
+  IconClose,
   IconCollapseAll,
   IconDensity,
   IconPlay,
   IconRefresh,
+  IconSearch,
   IconStack,
   IconStop,
   IconTrash,
@@ -25,6 +27,7 @@ export const Sidebar: React.FC = () => {
     toggleAllGroups,
     refreshContainers,
     containerFilter,
+    setContainerFilter,
     stateFilter,
     setStateFilter,
     resetFilters,
@@ -32,7 +35,28 @@ export const Sidebar: React.FC = () => {
     toggleGroup,
     executeComposeAction,
     removeComposeProject,
+    closeMobileSidebar,
   } = useApp();
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = Math.abs(t.clientY - start.y);
+    // Swipe left to close mobile drawer
+    if (dx < -65 && dy < 60) {
+      closeMobileSidebar();
+    }
+  };
 
   const { allCount, runningCount, stoppedCount, grouped } = useMemo(() => {
     const all = [...containers.values()];
@@ -84,7 +108,11 @@ export const Sidebar: React.FC = () => {
   const hasActiveFilter = containerFilter.trim().length > 0 || stateFilter !== 'all';
 
   return (
-    <aside className={`manifest${compactSidebar ? ' is-compact' : ''}`}>
+    <aside
+      className={`manifest${compactSidebar ? ' is-compact' : ''}`}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       <div className="manifest__top">
         <div className="manifest__head">
           <div className="manifest__head-title">
@@ -120,7 +148,37 @@ export const Sidebar: React.FC = () => {
             >
               <IconRefresh />
             </button>
+            <button
+              className="icon-btn icon-btn--xs manifest__close-btn"
+              type="button"
+              aria-label="Fechar barra lateral"
+              title="Fechar"
+              onClick={closeMobileSidebar}
+            >
+              <IconClose />
+            </button>
           </div>
+        </div>
+
+        <div className="manifest__search">
+          <IconSearch className="manifest__search-icon" />
+          <input
+            type="text"
+            value={containerFilter}
+            placeholder="Filtrar containers…"
+            autoComplete="off"
+            onChange={(e) => setContainerFilter(e.target.value)}
+          />
+          {containerFilter && (
+            <button
+              className="manifest__search-clear"
+              type="button"
+              aria-label="Limpar busca"
+              onClick={() => setContainerFilter('')}
+            >
+              <IconClose />
+            </button>
+          )}
         </div>
 
         <div className="manifest__filters" role="tablist" aria-label="Filtrar por estado">
